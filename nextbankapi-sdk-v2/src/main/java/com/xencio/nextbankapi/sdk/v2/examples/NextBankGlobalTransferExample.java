@@ -1,0 +1,102 @@
+package com.xencio.nextbankapi.sdk.v2.examples;
+
+import com.xencio.nextbankapi.sdk.v2.NextBankApiClient;
+import com.xencio.nextbankapi.sdk.v2.config.NextBankApiConfig;
+import com.xencio.nextbankapi.sdk.v2.exception.ApiException;
+import com.xencio.nextbankapi.sdk.v2.request.NextBankGlobalTransferRequest;
+import com.xencio.nextbankapi.sdk.v2.response.NextBankGlobalTransferResponse;
+import com.xencio.nextbankapi.sdk.v2.util.GsonUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 全球支付API使用示例
+ * 对应接口：/api/v2/payment/globalTransfer
+ */
+public class NextBankGlobalTransferExample {
+
+    private static final Logger logger = LoggerFactory.getLogger(NextBankGlobalTransferExample.class);
+
+    public static void main(String[] args) {
+        NextBankApiConfig config = new NextBankApiConfig.Builder()
+                .baseUrl("https://qa.nexbankapi.com")
+                .appId("0de973de75a1417899d9ee40dd98cd2a")
+                .apiKey("lCAw8cdHxQ5zbpdbhSBhcG4bMaFoZQ0aE48MSKmmiCbs")
+                .timeout(Duration.ofSeconds(30))
+                .build();
+
+        NextBankApiClient apiClient = new NextBankApiClient(config);
+
+        try {
+            NextBankGlobalTransferRequest request = new NextBankGlobalTransferRequest();
+            request.setBusinessTransNo("TRANS20250508001");
+            request.setPayAmount("100.00");
+            request.setPayCurrency("CNY");
+            request.setPayType("SWIFT");
+            request.setCrossBank("0");
+
+            NextBankGlobalTransferRequest.FromAccountInfo fromAccount =
+                    new NextBankGlobalTransferRequest.FromAccountInfo();
+            fromAccount.setFromAccountNo("3310010010120101764531");
+            fromAccount.setFromAccountName("银企直连验证通用勿动");
+            fromAccount.setFromAccountCurrency("CNY");
+            request.setFromAccountInfo(fromAccount);
+
+            NextBankGlobalTransferRequest.FromBankInfo fromBank =
+                    new NextBankGlobalTransferRequest.FromBankInfo();
+            fromBank.setFromBankSwiftCode("ZJCBCN2N");
+            fromBank.setFromBankName("浙商银行");
+            fromBank.setFromBankCountry("CN");
+            request.setFromBankInfo(fromBank);
+
+            NextBankGlobalTransferRequest.ToAccountInfo toAccount =
+                    new NextBankGlobalTransferRequest.ToAccountInfo();
+            toAccount.setToAccountNo("3310010010120101764662");
+            toAccount.setToAccountName("银企直连验证通用勿动");
+            toAccount.setToAccountType("0");
+            toAccount.setToAccountCurrency("CNY");
+            request.setToAccountInfo(toAccount);
+
+            NextBankGlobalTransferRequest.ToBankInfo toBank =
+                    new NextBankGlobalTransferRequest.ToBankInfo();
+            toBank.setToBankCountry("CN");
+            request.setToBankInfo(toBank);
+
+            NextBankGlobalTransferRequest.ApplicantInfo applicant =
+                    new NextBankGlobalTransferRequest.ApplicantInfo();
+            applicant.setApplicantName("示例申请人");
+            applicant.setApplicantTel("13800000000");
+            request.setApplicantInfo(applicant);
+
+            Map<String, String> header = new HashMap<>();
+            header.put("x-customer-code", "CUSTD84C49A129E52968");
+            request.setHeader(header);
+
+            NextBankGlobalTransferResponse response = apiClient.execute(request);
+
+            if (response.isSuccessResponse()) {
+                logger.info("请求成功: {}", GsonUtil.toJson(response));
+                if (response.getData() != null) {
+                    logger.info("外部流水号: {}, 内部流水号: {}",
+                            response.getData().getBusinessTransNo(),
+                            response.getData().getPaySerialNo());
+                }
+            } else {
+                logger.error("请求失败: {}", GsonUtil.toJson(response));
+            }
+
+        } catch (ApiException e) {
+            logger.error("=== API调用出现异常 ===");
+            logger.error("错误码: {}", e.getCode());
+            logger.error("错误消息: {}", e.getMessage());
+            logger.error("请求URL: {}", e.getRequestUrl());
+            logger.error("请求体: {}", e.getRequestBody());
+            logger.error("响应状态码: {}", e.getResponseStatusCode());
+            logger.error("响应数据: {}", e.getData(), e);
+        }
+    }
+}
